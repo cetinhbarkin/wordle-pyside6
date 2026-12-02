@@ -14,7 +14,7 @@ python main.py
 ## Word lists
 
 - `all_words.txt`: every word from the source list (1), used to check that a guess is a valid word.
-- `words.txt`: commonly used words of 3-10 letters, used to pick the secret word (2).
+- `secret_words.txt`: commonly used words of 3-10 letters, used to pick the secret word (2).
 
 ### Sources
 
