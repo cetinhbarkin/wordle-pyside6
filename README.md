@@ -7,4 +7,4 @@ A Wordle clone built with Python and PySide6, with light/dark themes.
 pip install -r requirements.txt
 python main.py
 ```
-#NOTE: These file will be updated after some optimizations will be made for the program.
+**Note:** These file will be updated after some optimizations will be made for the program.
