@@ -1,11 +1,15 @@
 import sys
 import random
+from pathlib import Path
 from PySide6.QtWidgets import (QApplication, QWidget,QLabel,QGridLayout,QVBoxLayout,QMenu,QLayout)
 from PySide6.QtGui import (QAction,QActionGroup)
 from PySide6.QtCore import Qt,QSize,QTimer
 import string
 
 class Wordle(QWidget): 
+    BASE_DIR = Path(__file__).resolve().parent
+    ALL_WORDS_PATH = BASE_DIR / "all_words.txt"
+    SECRET_WORDS_PATH = BASE_DIR / "secret_words.txt"
 
     class TableCharObject(QLabel):
         def __init__(self):
@@ -14,13 +18,13 @@ class Wordle(QWidget):
             self.setFixedSize(QSize(40,40))
             self.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-    def __init__(self,word_tries : int = 5): # TODO: Avoid hardcoding file paths (lines 21–23).
+    def __init__(self,word_tries : int = 5):
         super().__init__()
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
-        self.all_words = [word.strip() for word in open("all_words.txt","r").readlines()]
+        self.all_words = self.ALL_WORDS_PATH.read_text(encoding="utf-8").splitlines()
 
-        self.secret_words = [word.strip() for word in open("secret_words.txt","r").readlines()]
+        self.secret_words = self.SECRET_WORDS_PATH.read_text(encoding="utf-8").splitlines()
 
         self.THEMES = {
             "dark": """
@@ -65,7 +69,7 @@ class Wordle(QWidget):
 
         self.secret_word : str = self.random_word()
         
-        self.word_tries : int = word_tries #Total guess a user can make.
+        self.word_tries : int = word_tries
 
         self.current_try : int = 0 
         self.current_col : int = 0
@@ -199,48 +203,59 @@ class Wordle(QWidget):
         
         if self.guess == self.secret_word:
             self.set_info_text(text="Reset to play again!")
-            return True
-        
         elif self.current_try >= self.word_tries:
             self.set_info_text(text=f"Word: '{self.secret_word}'")
-            return True
-        return False
+        else:
+            return False
+        return True
     
     def random_word(self) -> str:
         while True:
-            word = random.choice(self.secret_words).strip().lower()
+            word = random.choice(self.secret_words).lower()
             if word in self.all_words:
                 return word
 
     #----------Input---------
 
-    def keyPressEvent(self, event) -> None: # NOTE: Some parts of this code might be extracted into separate functions.
-
+    def keyPressEvent(self, event) -> None:
         if self.game_over:
             super().keyPressEvent(event)
             return
+
+        key = event.key()
+        text = event.text()
+
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.check_guess()
+        elif key == Qt.Key.Key_Backspace:
+            self.delete_letter()
+        elif self.is_letter(text):
+            self.add_letter(text)
         else:
-            key = event.key()
-            text = event.text()
-            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-                self.check_guess()
+            super().keyPressEvent(event)
 
-            elif key == Qt.Key.Key_Backspace:
-                if self.current_col > 0:
-                    self.current_col -= 1
-                    tile = self.tiles[self.current_try][self.current_col]
-                    tile.setText("")
-                    self.set_tile_state(tile, "")
+    @staticmethod
+    def is_letter(text: str) -> bool:
+        return len(text) == 1 and text.lower() in string.ascii_lowercase
 
-            elif len(text) == 1 and text.lower() in string.ascii_lowercase:
-                if self.current_col < self.word_length:
-                    tile = self.tiles[self.current_try][self.current_col]
-                    tile.setText(text.upper())
-                    self.set_tile_state(tile, "filled")
-                    self.current_col += 1
+    def tile_at(self, col: int) -> "Wordle.TableCharObject":
+        return self.tiles[self.current_try][col]
 
-            else:
-                super().keyPressEvent(event)
+    def add_letter(self, letter: str) -> None:
+        if self.current_col >= self.word_length:
+            return
+        tile = self.tile_at(self.current_col)
+        tile.setText(letter.upper())
+        self.set_tile_state(tile, "filled")
+        self.current_col += 1
+
+    def delete_letter(self) -> None:
+        if self.current_col <= 0:
+            return
+        self.current_col -= 1
+        tile = self.tile_at(self.current_col)
+        tile.setText("")
+        self.set_tile_state(tile, "")
 
     #----------Themes--------
 
@@ -289,8 +304,9 @@ class Wordle(QWidget):
 
 
 def main():
+
     app = QApplication(sys.argv)
-    wordle = Wordle(word_tries=3)
+    wordle = Wordle(word_tries=5)
     wordle.show()
     wordle.setFocus()
     sys.exit(app.exec())
