@@ -1,8 +1,8 @@
 # Wordle (PySide6)
 
-A Wordle clone built with Python and PySide6, with light/dark themes.
+Wordle Game built with Python and PySide6, with light/dark themes.
 
-## Run
+## How to Run
 
 ```
 pip install -r requirements.txt
